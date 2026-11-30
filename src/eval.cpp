@@ -105,6 +105,8 @@ Result play(const CameraConfig &cam_in, const Config &cfg, const std::string &de
     cam.detector = det;
     if (!trk.empty())
         cam.tracker = trk;
+    else if (cam.tracker_auto)
+        cam.tracker = default_tracker(det);  // as if the config had this detector
     cam.loop = false;
     cam.realtime = false;
 

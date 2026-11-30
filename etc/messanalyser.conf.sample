@@ -73,7 +73,8 @@ defaults {
     analysis_fps = 8;          # display runs at the camera's rate regardless
     analysis_width = 640;      # frames are downscaled to this width for analysis
     detector = "classical";    # classical | cnn | hybrid
-    tracker = "centroid";      # centroid | sort | bytetrack
+    # tracker = "bytetrack";   # centroid | sort | bytetrack; default: bytetrack for
+                               #   cnn/hybrid, centroid for classical
     anchor = "seat";           # seat: angled cameras (1/4 up the box); foot: box bottom; center: top-down
 
     session {

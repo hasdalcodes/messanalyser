@@ -95,6 +95,10 @@ void read_camera(const Lookup &l, CameraConfig &c) {
     l.get("analysis_width", c.analysis_width);
     l.get("detector", c.detector);
     l.get("tracker", c.tracker);
+    if (c.tracker.empty()) {
+        c.tracker = default_tracker(c.detector);
+        c.tracker_auto = true;
+    }
     l.get("anchor", c.anchor);
 
     auto &s = c.session;

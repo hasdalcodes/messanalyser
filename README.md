@@ -183,6 +183,12 @@ counts, the per-table error and every compared count. `--detectors` and
 `--trackers` combine (every detector with every tracker). `--camera ID`
 picks the camera when there are several. Snapshots are off and events are not stored.
 
+Trackers on the test clip (CNN, zoom on the back tables): ByteTrack MAE 1.07,
+SORT 1.76, centroid 1.85. A camera that sets no `tracker` therefore gets
+ByteTrack with the `cnn` and `hybrid` detectors and centroid with `classical`
+(whose blobs carry no useful confidence). Count settings: the 10 s drop hold
+lowers the error from 1.22 to 1.07; the 3 s window made little difference.
+
 `testdata/reference.csv` holds counts for the test clip against
 `testdata/zones.sample.ucl` (point `zones_file` there). Results with
 `hybrid`/`cnn` (1.5x model at 640 px):

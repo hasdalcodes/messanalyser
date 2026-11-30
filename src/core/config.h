@@ -130,7 +130,10 @@ struct CameraConfig {
     double analysis_fps = 8.0;
     int analysis_width = 640;
     std::string detector = "classical";   // classical | cnn | hybrid
-    std::string tracker = "centroid";     // centroid | sort | bytetrack
+    // centroid | sort | bytetrack. Not set: bytetrack for cnn/hybrid (it uses the
+    // confidence scores), centroid for classical (see default_tracker()).
+    std::string tracker;
+    bool tracker_auto = false;            // tracker was not set in the config| sort | bytetrack
     // Box point that places a person in a zone: seat (angled cameras: a quarter
     // up from the bottom) | foot (box bottom) | center (top-down cameras).
     std::string anchor = "seat";
@@ -189,6 +192,11 @@ struct Config {
     std::vector<CameraConfig> cameras;
     std::vector<std::string> warnings;  // non-fatal: logged at startup, printed by --check
 };
+
+// The tracker used when a camera sets none.
+inline std::string default_tracker(const std::string &detector) {
+    return detector == "classical" ? "centroid" : "bytetrack";
+}
 
 // Returns false and sets `err` on a parse or validation error.
 bool load_config(const std::string &path, Config &out, std::string &err);
