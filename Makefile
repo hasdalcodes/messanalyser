@@ -8,7 +8,7 @@
 #                       honours DESTDIR. Then, as root: make setup-user
 #   make dist           source tarball for the FreeBSD port (port/)
 PREFIX?=	/usr/local
-VERSION=	0.4.0
+VERSION=	0.5.0
 
 .if make(install) || make(realinstall) || make(stage)
 SUBDIR=	src src/viewer

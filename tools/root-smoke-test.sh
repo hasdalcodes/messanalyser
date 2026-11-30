@@ -14,7 +14,7 @@
 #     -k        keep the smoke config/data and temporary users afterwards
 #
 # Run as root, e.g. from the source tree:
-#   su -m root -c 'sh tools/root-smoke-test.sh -p messanalyser-0.4.0.pkg -v testdata/restaurant_cctv.mp4'
+#   su -m root -c 'sh tools/root-smoke-test.sh -p messanalyser-0.5.0.pkg -v testdata/restaurant_cctv.mp4'
 # It refuses to run while a messanalyser service is already running. The
 # rc.conf variable messanalyser_config is set for the test and restored after.
 

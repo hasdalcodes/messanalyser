@@ -1,5 +1,5 @@
 PORTNAME=	messanalyser
-DISTVERSION=	0.4.0
+DISTVERSION=	0.5.0
 CATEGORIES=	multimedia
 # Not published anywhere yet: build the tarball with `make dist` in the
 # source tree and copy it to ${DISTDIR} (/usr/ports/distfiles), then run
