@@ -48,13 +48,20 @@ public:
     std::string_view name() const override { return "hybrid"; }
     std::string status() const override {
         char b[64];
-        snprintf(b, sizeof b, "hybrid · cnn %.1f/s %.0f ms", runs_.size() / 10.0, cnn_.last_ms());
+        if (cnn_.zoom_runs() > 0)
+            snprintf(b, sizeof b, "hybrid · cnn %.1f/s %.0f ms (+%d zoom)", runs_.size() / 10.0,
+                     cnn_.last_ms(), cnn_.zoom_runs());
+        else
+            snprintf(b, sizeof b, "hybrid · cnn %.1f/s %.0f ms", runs_.size() / 10.0, cnn_.last_ms());
         return b;
     }
     cv::Mat debug_mask() const override { return classical_.debug_mask(); }
     void set_reference(const cv::Mat &bgr) override { classical_.set_reference(bgr); }
     void set_ignore_mask(const cv::Mat &m) override { classical_.set_ignore_mask(m); }
     void set_tables_mask(const cv::Mat &m) override { tables_ = m; }
+    void set_zoom(std::vector<Rect> regions, CropFn crop) override {
+        cnn_.set_zoom(std::move(regions), std::move(crop));
+    }
 
 private:
     HybridParams p_;

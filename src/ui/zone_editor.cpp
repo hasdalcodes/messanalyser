@@ -284,6 +284,15 @@ bool App::editor_key(const SDL_KeyboardEvent &k) {
                           : z.id + ": no seat cap", 1.5);
         }
         return true;
+    case SDLK_Z:
+        if (ed_.selected >= 0 && ed_.zones[ed_.selected].kind == ZoneKind::Table) {
+            auto &z = ed_.zones[ed_.selected];
+            z.zoom = !z.zoom;
+            editor_commit();
+            toast(z.zoom ? z.id + ": zoom on (extra CNN pass on a close-up crop)"
+                         : z.id + ": zoom off", 2);
+        }
+        return true;
     case SDLK_N:
         if (ed_.selected >= 0) {
             ed_.renaming = true;
@@ -344,8 +353,12 @@ void App::editor_draw(View &v) {
             label += " · ignore";
         else if (z.kind == ZoneKind::Staff)
             label += " · staff only";
-        else if (z.seats > 0)
-            label += " · " + std::to_string(z.seats) + " seats";
+        else {
+            if (z.seats > 0)
+                label += " · " + std::to_string(z.seats) + " seats";
+            if (z.zoom)
+                label += " · zoom";
+        }
         if (sel && ed_.renaming)
             label = z.id + " · name: " + ed_.name_buf + "_";
         draw_->text(label, at.x, at.y - 20, {255, 255, 255}, Color{0, 0, 0, 190});

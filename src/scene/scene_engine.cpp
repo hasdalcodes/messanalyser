@@ -5,6 +5,7 @@
 #include "../core/log.h"
 
 extern "C" {
+#include <libavutil/pixdesc.h>
 #include <libswscale/swscale.h>
 }
 
@@ -15,6 +16,7 @@ extern "C" {
 #include <unistd.h>
 
 #include <algorithm>
+#include <cmath>
 #include <ctime>
 
 namespace ma {
@@ -58,6 +60,8 @@ SceneEngine::~SceneEngine() {
     stop();
     sws_freeContext(sws_);
     sws_freeContext(sws_full_);
+    for (auto &[sz, c] : crop_sws_)
+        sws_freeContext(c);
 }
 
 void SceneEngine::start() {
@@ -90,6 +94,8 @@ void SceneEngine::run() {
     double next = mono_now();
     double fps_t0 = next;
     int fps_n = 0;
+    double busy = 0;              // s spent in step() since fps_t0
+    double last_slow_warn = -1e9;
 
     while (!stop_) {
         double now = mono_now();
@@ -104,13 +110,27 @@ void SceneEngine::run() {
         auto frame = src_.frames().take_if_newer(last_seq);
         if (!frame)
             continue;
+        const double s0 = mono_now();
         step(*frame);
+        busy += mono_now() - s0;
 
         ++fps_n;
         if (now - fps_t0 >= 1.0) {
             fps_ = fps_n / (now - fps_t0);
+            // Analysis busy more than 90 % of the time: it cannot keep up
+            // with analysis_fps (usually the CNN, more so with zoom crops).
+            const double avg_ms = busy / fps_n * 1000;
+            if (avg_ms > 0.9 * period * 1000 && now - last_slow_warn >= 60) {
+                last_slow_warn = now;
+                LOGW("camera %s: analysis takes %.0f ms per frame but analysis_fps %.1f allows "
+                     "%.0f ms (%s); lower analysis_fps or cnn.input_size, use detector hybrid, "
+                     "or zoom fewer tables",
+                     cfg_.id.c_str(), avg_ms, cfg_.analysis_fps, period * 1000,
+                     detector_->status().c_str());
+            }
             fps_t0 = now;
             fps_n = 0;
+            busy = 0;
         }
     }
 }
@@ -241,6 +261,16 @@ void SceneEngine::update_masks() {
     for (auto &t : tables_)
         tables.push_back(t.zone.poly);
     detector_->set_tables_mask(tables.empty() ? cv::Mat() : polygons_mask(tables, bgr_.size()));
+    std::vector<Polygon> zoomed;
+    for (auto &t : tables_)
+        if (t.zone.zoom)
+            zoomed.push_back(t.zone.poly);
+    auto regions = zoom_regions(zoomed, cfg_.cnn.zoom_margin, cfg_.cnn.zoom_up,
+                                float(bgr_.cols) / float(bgr_.rows));
+    if (!regions.empty())
+        LOGI("camera %s: zoom pass on %zu crop(s) for %zu table(s)", cfg_.id.c_str(),
+             regions.size(), zoomed.size());
+    detector_->set_zoom(std::move(regions), [this](Rect &r) { return crop_full(r); });
 }
 
 void SceneEngine::emit(const std::string &table, const SessionEvent &e, const std::string &detail) {
@@ -307,6 +337,50 @@ void SceneEngine::write_snapshots(const Frame &frame, const std::vector<PendingS
     }
 }
 
+cv::Mat SceneEngine::crop_full(Rect &n) {
+    const AVFrame *f = cur_av_;
+    if (!f)
+        return {};
+    const AVPixFmtDescriptor *d = av_pix_fmt_desc_get(AVPixelFormat(f->format));
+    if (!d || (d->flags & (AV_PIX_FMT_FLAG_HWACCEL | AV_PIX_FMT_FLAG_BITSTREAM | AV_PIX_FMT_FLAG_PAL)))
+        return {};
+    // Align the crop to the chroma subsampling so every plane starts on a sample.
+    const int ax = 1 << d->log2_chroma_w, ay = 1 << d->log2_chroma_h;
+    const int x = std::clamp(int(n.x * f->width), 0, f->width) / ax * ax;
+    const int y = std::clamp(int(n.y * f->height), 0, f->height) / ay * ay;
+    const int x1 = std::min(f->width, int(std::ceil((n.x + n.w) * f->width)));
+    const int y1 = std::min(f->height, int(std::ceil((n.y + n.h) * f->height)));
+    const int w = (x1 - x) / ax * ax, h = (y1 - y) / ay * ay;
+    if (w < 16 || h < 16)
+        return {};
+
+    // Each plane's start: shifted by the subsampling for chroma planes and by
+    // the component step (bytes per pixel) for packed / interleaved planes.
+    const uint8_t *src[4] = {};
+    bool seen[4] = {};
+    for (int c = 0; c < d->nb_components; ++c) {
+        const auto &comp = d->comp[c];
+        if (seen[comp.plane])
+            continue;
+        seen[comp.plane] = true;
+        const bool chroma = (c == 1 || c == 2) && !(d->flags & AV_PIX_FMT_FLAG_RGB);
+        const int hs = chroma ? d->log2_chroma_w : 0, vs = chroma ? d->log2_chroma_h : 0;
+        src[comp.plane] = f->data[comp.plane] + (y >> vs) * f->linesize[comp.plane] +
+                          (x >> hs) * comp.step;
+    }
+    SwsContext *&sws = crop_sws_[{w, h}];
+    sws = sws_getCachedContext(sws, w, h, AVPixelFormat(f->format), w, h, AV_PIX_FMT_BGR24,
+                               SWS_POINT, nullptr, nullptr, nullptr);
+    if (!sws)
+        return {};
+    cv::Mat img(h, w, CV_8UC3);
+    uint8_t *dst[1] = {img.data};
+    int stride[1] = {int(img.step)};
+    sws_scale(sws, src, f->linesize, 0, h, dst, stride);
+    n = {float(x) / f->width, float(y) / f->height, float(w) / f->width, float(h) / f->height};
+    return img;
+}
+
 void SceneEngine::step(const Frame &frame) {
     const double t0 = mono_now();
     const AVFrame *f = frame.av;
@@ -326,7 +400,9 @@ void SceneEngine::step(const Frame &frame) {
     update_masks();
     handle_commands(frame.t);
 
+    cur_av_ = f;
     auto dets = detector_->detect(bgr_, frame.t);
+    cur_av_ = nullptr;
     const bool observed = dets.has_value();
     if (observed && !ignore_.empty()) {
         // Drop detections centred in an ignore zone (any detector type).

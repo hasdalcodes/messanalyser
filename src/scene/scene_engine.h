@@ -113,6 +113,10 @@ private:
     std::optional<Point> uniform_sample_;
 
     SwsContext *sws_ = nullptr, *sws_full_ = nullptr;
+    // Zoom pass: camera-resolution crops of the frame being analysed.
+    cv::Mat crop_full(Rect &norm);  // narrows norm to the exact crop
+    const AVFrame *cur_av_ = nullptr;           // set only during detect()
+    std::map<std::pair<int, int>, SwsContext *> crop_sws_;  // by crop size
     cv::Mat bgr_;
     std::atomic<bool> stop_{false};
     std::thread thread_;

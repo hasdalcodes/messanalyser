@@ -3,7 +3,8 @@
 // Polygon coordinates are normalised (0..1) so they survive resolution changes.
 //
 //   <camera-id> {
-//     <table-id> { name = "Table 4"; points = [[0.1, 0.2], ...]; arrive_s = 10; leave_s = 60; }
+//     <table-id> { name = "Table 4"; points = [[0.1, 0.2], ...]; arrive_s = 10; leave_s = 60;
+//                  seats = 4; count_drop_s = 20; zoom = true; }
 //     <ignore-id> { kind = "ignore"; points = [...]; }   # TV, window, mirror: never detect here
 //     <staff-id> { kind = "staff"; points = [...]; }     # kitchen, bar: people here are staff
 //   }
@@ -30,6 +31,7 @@ struct TableZone {
     double leave_s = -1;
     double count_drop_s = -1; // per-table override of session.count_drop_s; <0 = camera default
     int seats = 0;           // head-count cap (duplicate detections); 0 = none
+    bool zoom = false;       // extra CNN pass on a camera-resolution crop (far tables)
     // Alert threshold overrides (s): wait_first_s, wait_repeat_s, cleaning_s, long_stay_s.
     std::map<std::string, double> alert_overrides;
 };

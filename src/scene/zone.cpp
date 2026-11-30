@@ -76,6 +76,8 @@ bool ZoneStore::load(std::string &err) {
             z.leave_s = num(ucl_object_lookup(tab, "leave_s"), -1);
             z.count_drop_s = num(ucl_object_lookup(tab, "count_drop_s"), -1);
             z.seats = int(num(ucl_object_lookup(tab, "seats"), 0));
+            if (auto *zo = ucl_object_lookup(tab, "zoom"))
+                z.zoom = ucl_object_toboolean(zo);
             for (const char *k : {"wait_first_s", "wait_repeat_s", "cleaning_s", "long_stay_s"})
                 if (double v = num(ucl_object_lookup(tab, k), -1); v >= 0)
                     z.alert_overrides[k] = v;
@@ -118,6 +120,8 @@ bool ZoneStore::save(std::string &err) const {
                     out += "    arrive_s = " + std::to_string(z.arrive_s) + ";\n";
                 if (z.seats > 0)
                     out += "    seats = " + std::to_string(z.seats) + ";\n";
+                if (z.zoom)
+                    out += "    zoom = true;\n";
                 if (z.leave_s >= 0)
                     out += "    leave_s = " + std::to_string(z.leave_s) + ";\n";
                 if (z.count_drop_s >= 0)

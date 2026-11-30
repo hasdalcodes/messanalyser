@@ -84,12 +84,14 @@ bool CnnDetector::load(const std::string &models_dir, std::string &err) {
 
 std::string CnnDetector::status() const {
     char b[64];
-    snprintf(b, sizeof b, "cnn %.0f ms", last_ms_);
+    if (last_zoom_runs_ > 0)
+        snprintf(b, sizeof b, "cnn %.0f ms (+%d zoom)", last_ms_, last_zoom_runs_);
+    else
+        snprintf(b, sizeof b, "cnn %.0f ms", last_ms_);
     return b;
 }
 
-std::optional<std::vector<Detection>> CnnDetector::detect(const cv::Mat &bgr, double t) {
-    const double t0 = mono_now();
+std::vector<Detection> CnnDetector::infer(const cv::Mat &bgr) {
     const int w = bgr.cols, h = bgr.rows;
     // Input: fixed width, height follows the frame aspect (multiple of 32);
     // the frame is scaled to fit and padded at the bottom/right.
@@ -120,7 +122,7 @@ std::optional<std::vector<Detection>> CnnDetector::detect(const cv::Mat &bgr, do
                  expected, kNumClasses + 4 * kRegBins);
             warned_shape_ = true;
         }
-        return std::vector<Detection>{};
+        return {};
     }
 
     std::vector<Detection> dets;
@@ -144,6 +146,24 @@ std::optional<std::vector<Detection>> CnnDetector::detect(const cv::Mat &bgr, do
             }
         }
     }
+    return dets;
+}
+
+std::optional<std::vector<Detection>> CnnDetector::detect(const cv::Mat &bgr, double t) {
+    const double t0 = mono_now();
+    std::vector<Detection> dets = infer(bgr);
+    // Zoom pass: far tables again from camera-resolution crops, so people too
+    // small for the full-frame pass are found. Merged by the same NMS.
+    last_zoom_runs_ = 0;
+    if (crop_)
+        for (Rect r : zoom_) {
+            cv::Mat c = crop_(r);
+            if (c.empty())
+                continue;
+            auto zd = map_crop_detections(infer(c), c.cols, c.rows, r, bgr.cols, bgr.rows);
+            dets.insert(dets.end(), zd.begin(), zd.end());
+            ++last_zoom_runs_;
+        }
     dets = nms(std::move(dets), p_.nms_iou, p_.containment);
     last_ms_ = (mono_now() - t0) * 1000;
     return dets;

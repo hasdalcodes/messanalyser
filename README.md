@@ -88,6 +88,7 @@ Press `H` in the window for the full list. The main ones:
 | `E` | zone editor |
 | `A` | suggest tables (in the editor) |
 | `+` / `-` | seats of the selected table (in the editor); caps its head count, shown as `4+` |
+| `Z` | zoom on/off for the selected table (in the editor): extra CNN pass on a close-up crop |
 | `I` | cycle zone kind: table, ignore, staff (in the editor) |
 | `M` / `Shift+M` | heatmap / heatmap period |
 | `K` | acknowledge alerts |
@@ -133,6 +134,23 @@ set per camera with `anchor`:
 | `seat` (default) | a quarter of the box height up from the bottom | angled cameras; lands on the table even when the feet are hidden or stick out in front |
 | `foot` | bottom centre | angled cameras with zones drawn around table and chairs |
 | `center` | box centre | cameras looking straight down |
+
+## Far tables (zoom)
+
+People at the back of the room can be too small for the CNN. Mark such a
+table with `Z` in the editor (or `zoom = true;` in zones.ucl): each CNN run
+then also looks at a close-up crop around it, cut from the camera's full
+resolution. The crop is the table's bounds widened by `cnn.zoom_margin`
+(0.5) of its width on each side and its height below, and `cnn.zoom_up` (1.5)
+of its height above. Overlapping crops are merged when the merged crop is no
+bigger than the two apart. Boxes cut by a crop edge are dropped; the rest are
+merged with the full-frame boxes.
+
+Each crop is one more CNN run, so zoom only the far, small tables (a large
+near table gives a large crop and little magnification). If analysis can no
+longer keep up with `analysis_fps`, the log says so once a minute. The
+`hybrid` detector runs the CNN only a few times per second and is the
+cheaper choice with zoom.
 
 ## Licence
 

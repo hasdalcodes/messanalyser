@@ -56,6 +56,10 @@ struct CnnParams {
                                     // NanoDet (GFL) scores are IoU-aware: good detections ~0.3-0.7.
     float nms_iou = 0.5f;
     float containment = 0.7f;      // also drop a box this much inside a better one (0 = off)
+    // Zoom pass for tables marked `zoom` (far tables): crop = table bounds widened
+    // by zoom_margin x width each side (and x height below), zoom_up x height above.
+    float zoom_margin = 0.5f;
+    float zoom_up = 1.5f;
     int threads = 2;                // ncnn CPU threads per inference
 };
 

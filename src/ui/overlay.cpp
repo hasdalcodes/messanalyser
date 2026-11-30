@@ -188,6 +188,8 @@ void App::draw_help(float w, float h) {
         "  drag a corner     move that corner;  drag inside a table: move the table",
         "  click a table     select it;  N rename,  Delete remove",
         "  + / -             seats of the selected table: caps its head count (0 = no cap)",
+        "  Z                 zoom on/off for the selected table: far tables get an extra",
+        "                    CNN pass on a close-up crop (detector cnn / hybrid)",
         "  I                 cycle zone kind: table -> ignore area (TV, window) -> staff-only area",
         "                    (applies to the selected zone, or to the next one you draw)",
         "  A                 suggest tables (learned seating + reference image)",

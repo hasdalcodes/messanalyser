@@ -130,6 +130,10 @@ defaults {
         score_threshold = 0.3;          # bytetrack additionally uses tracking.low_score
         nms_iou = 0.5;
         containment = 0.7;              # drop a box this much inside a better one (0 = off)
+        # Zoom pass for tables marked zoom (Z in the editor): crop = table bounds
+        # + zoom_margin x width each side (and x height below) + zoom_up x height above.
+        zoom_margin = 0.5;
+        zoom_up = 1.5;
         threads = 2;
     }
 

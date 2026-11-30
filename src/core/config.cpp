@@ -142,6 +142,8 @@ void read_camera(const Lookup &l, CameraConfig &c) {
     l.get("cnn.score_threshold", n.score_threshold);
     l.get("cnn.nms_iou", n.nms_iou);
     l.get("cnn.containment", n.containment);
+    l.get("cnn.zoom_margin", n.zoom_margin);
+    l.get("cnn.zoom_up", n.zoom_up);
     l.get("cnn.threads", n.threads);
 
     auto &h = c.hybrid;
