@@ -158,6 +158,16 @@ longer keep up with `analysis_fps`, the log says so once a minute. The
 `hybrid` detector runs the CNN only a few times per second and is the
 cheaper choice with zoom.
 
+A smaller CNN input for the crops does not make zoom cheaper: on the test
+clip the gain disappears below 640 px, because it comes from enlarging the
+crop.
+
+Known limit: a guest seen from behind with dark hair against a dark chair
+scores only 0.13-0.20 with NanoDet-Plus, even zoomed, below the 0.3 that
+ByteTrack needs to start a track (back-middle table of the test clip). A
+sharper or closer camera helps; lowering `tracking.high_score` counts more
+false "guests".
+
 ## Accuracy benchmark
 
 ```sh
