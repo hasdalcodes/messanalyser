@@ -102,7 +102,7 @@ void read_camera(const Lookup &l, CameraConfig &c) {
     l.get("session.leave_s", s.leave_s);
     l.get("session.cleaning_s", s.cleaning_s);
     l.get("session.count_window_s", s.count_window_s);
-    l.get("session.count_stable_s", s.count_stable_s);
+    l.get("session.count_drop_s", s.count_drop_s);
     l.get("session.staff_min_s", s.staff_min_s);
 
     auto &t = c.tracker_params;
@@ -322,6 +322,9 @@ bool load_config(const std::string &path, Config &out, std::string &err) {
         cc.id = ucl_object_key(cam);
         cc.name = cc.id;
         read_camera(Lookup{cam, defaults}, cc);
+        if (Lookup{cam, defaults}.find("session.count_stable_s"))
+            c.warnings.push_back("camera '" + cc.id + "': session.count_stable_s is no longer used "
+                                 "(counts rise at once; drops wait session.count_drop_s)");
         if (cc.classical.reference_image.empty())
             cc.classical.reference_image = c.data_dir + "/reference-" + cc.id + ".png";
         cc.data_dir = c.data_dir;

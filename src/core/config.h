@@ -181,6 +181,7 @@ struct Config {
     WebhookConfig webhook;
     ViewerConfig viewer;
     std::vector<CameraConfig> cameras;
+    std::vector<std::string> warnings;  // non-fatal: logged at startup, printed by --check
 };
 
 // Returns false and sets `err` on a parse or validation error.

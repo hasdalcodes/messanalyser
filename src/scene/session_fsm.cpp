@@ -40,23 +40,33 @@ void TableSession::start_session(double t, std::vector<SessionEvent> &out) {
     first_wait_ = -1;
     max_count_ = pending_count_;
     stable_count_ = pending_count_;
-    pending_since_ = t;
+    below_ = false;
     out.push_back({SessionEventType::Arrived, t, stable_count_, 0});
 }
 
-void TableSession::track_count(double now, int guests, std::vector<SessionEvent> &out) {
-    if (guests != pending_count_) {
-        pending_count_ = guests;
-        pending_since_ = now;
+void TableSession::track_count(double now, int count, std::vector<SessionEvent> &out) {
+    // An empty table is the session FSM's business (VACATING): the last count
+    // stays shown meanwhile and a running drop timer is left alone.
+    if (count == 0)
+        return;
+    if (count >= stable_count_) {
+        below_ = false;  // rises are taken at once
+        if (count == stable_count_)
+            return;
+    } else {
+        if (!below_) {
+            below_ = true;
+            below_since_ = now;
+        }
+        if (now - below_since_ < p_.count_drop_s)
+            return;
+        below_ = false;
     }
-    if (pending_count_ != stable_count_ && pending_count_ > 0 &&
-        now - pending_since_ >= p_.count_stable_s) {
-        stable_count_ = pending_count_;
-        if (stable_count_ > max_count_)
-            max_count_ = stable_count_;
-        if (has_session())
-            out.push_back({SessionEventType::CountChanged, now, stable_count_, 0});
-    }
+    stable_count_ = count;
+    if (stable_count_ > max_count_)
+        max_count_ = stable_count_;
+    if (has_session())
+        out.push_back({SessionEventType::CountChanged, now, stable_count_, 0});
 }
 
 void TableSession::track_staff(double now, bool staff_present, std::vector<SessionEvent> &out) {
@@ -129,7 +139,6 @@ void TableSession::update(double now, int guests, bool staff_present,
             state_ = TableState::Arriving;
             cand_start_ = now;
             pending_count_ = count;
-            pending_since_ = now;
         }
         break;
 
@@ -201,6 +210,7 @@ void TableSession::reset(double now, std::vector<SessionEvent> &out) {
     state_ = TableState::Free;
     cand_active_ = false;
     stable_count_ = pending_count_ = max_count_ = 0;
+    below_ = false;
     history_.clear();
     over_seats_ = false;
     last_staff_visit_.reset();

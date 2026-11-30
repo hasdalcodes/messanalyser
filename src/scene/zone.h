@@ -28,6 +28,7 @@ struct TableZone {
     Polygon poly;            // normalised coordinates
     double arrive_s = -1;    // per-table override; <0 = camera default
     double leave_s = -1;
+    double count_drop_s = -1; // per-table override of session.count_drop_s; <0 = camera default
     int seats = 0;           // head-count cap (duplicate detections); 0 = none
     // Alert threshold overrides (s): wait_first_s, wait_repeat_s, cleaning_s, long_stay_s.
     std::map<std::string, double> alert_overrides;

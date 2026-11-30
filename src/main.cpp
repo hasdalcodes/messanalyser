@@ -188,6 +188,8 @@ int main(int argc, char **argv) {
         return 78;  // EX_CONFIG
     }
     if (user_cmd == "check") {
+        for (auto &w : cfg.warnings)
+            fprintf(stderr, "warning: %s\n", w.c_str());
         printf("%s: OK (%zu camera(s))\n", config_path.c_str(), cfg.cameras.size());
         return 0;
     }
@@ -196,6 +198,8 @@ int main(int argc, char **argv) {
 
     ma::log::init("messanalyser", verbose || cfg.log_stderr, verbose ? LOG_DEBUG : cfg.log_level);
     av_log_set_level(verbose ? AV_LOG_WARNING : AV_LOG_ERROR);
+    for (auto &w : cfg.warnings)
+        LOGW("config: %s", w.c_str());
     if (!cfg.ui.enabled)
         headless = true;
 

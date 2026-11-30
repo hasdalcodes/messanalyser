@@ -121,7 +121,7 @@ SessionParams sp(double window, int seats = 0) {
     SessionParams p;
     p.arrive_s = 2;
     p.leave_s = 60;
-    p.count_stable_s = 2;
+    p.count_drop_s = 2;
     p.count_window_s = window;
     p.seats = seats;
     return p;
@@ -203,6 +203,7 @@ TEST(seats_persist_in_zones_and_protocol) {
         t.id = "T1";
         t.name = "T1";
         t.seats = 4;
+        t.count_drop_s = 20;
         t.poly = {{0.1f, 0.2f}, {0.3f, 0.2f}, {0.3f, 0.4f}};
         s.set("cam1", {t});
         std::string err;
@@ -213,15 +214,19 @@ TEST(seats_persist_in_zones_and_protocol) {
     CHECK(r.load(err));
     auto z = r.get("cam1");
     CHECK_EQ(int(z.size()), 1);
-    if (!z.empty())
+    if (!z.empty()) {
         CHECK_EQ(z[0].seats, 4);
+        CHECK_NEAR(z[0].count_drop_s, 20, 1e-9);
+    }
     unlink(path);
 
     std::vector<TableZone> back;
     CHECK(decode_zones(encode_zones(z), back));
     CHECK_EQ(int(back.size()), 1);
-    if (!back.empty())
+    if (!back.empty()) {
         CHECK_EQ(back[0].seats, 4);
+        CHECK_NEAR(back[0].count_drop_s, 20, 1e-9);
+    }
 
     SceneState st;
     st.camera = "cam1";

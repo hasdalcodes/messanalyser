@@ -11,7 +11,7 @@ SessionParams P() {
     p.arrive_s = 10;
     p.leave_s = 60;
     p.cleaning_s = 300;
-    p.count_stable_s = 5;
+    p.count_drop_s = 10;
     p.staff_min_s = 2;
     return p;
 }
@@ -92,16 +92,33 @@ TEST(staff_visit_cleans_table) {
     CHECK(s.state() == TableState::Free);
 }
 
-TEST(count_change_debounced) {
+TEST(count_rises_at_once) {
     TableSession s(P());
     std::vector<SessionEvent> ev;
     run(s, 0, 20, 2, false, ev);
-    run(s, 20, 23, 3, false, ev);  // flicker: 3 s < count_stable_s
-    run(s, 23, 30, 2, false, ev);
-    CHECK_EQ(count_type(ev, SessionEventType::CountChanged), 0);
-    run(s, 30, 40, 4, false, ev);
+    run(s, 20, 23, 3, false, ev);  // the 3 s mode reaches 3 within 2 samples
     CHECK_EQ(count_type(ev, SessionEventType::CountChanged), 1);
+    CHECK_EQ(s.stable_count(), 3);
+}
+
+TEST(count_drop_is_held) {
+    TableSession s(P());
+    std::vector<SessionEvent> ev;
+    run(s, 0, 20, 4, false, ev);
     CHECK_EQ(s.stable_count(), 4);
+    run(s, 20, 28, 3, false, ev);   // one guest missed for 8 s < count_drop_s
+    run(s, 28, 40, 4, false, ev);
+    CHECK_EQ(count_type(ev, SessionEventType::CountChanged), 0);
+    CHECK_EQ(s.stable_count(), 4);
+    // A brief empty frame inside a dip does not restart the drop timer.
+    run(s, 40, 45, 3, false, ev);
+    s.update(45, 0, false, ev);
+    run(s, 46, 60, 3, false, ev);   // 3 for 20 s: the drop is taken
+    CHECK_EQ(count_type(ev, SessionEventType::CountChanged), 1);
+    CHECK_EQ(s.stable_count(), 3);
+    for (auto &e : ev)
+        if (e.type == SessionEventType::CountChanged)
+            CHECK(e.t >= 40 + 10 && e.t <= 40 + 10 + 3);  // drop timer + 3 s mode lag
 }
 
 TEST(staff_wait_times) {

@@ -150,6 +150,8 @@ void SceneEngine::sync_zones() {
             p.arrive_s = z.arrive_s;
         if (z.leave_s >= 0)
             p.leave_s = z.leave_s;
+        if (z.count_drop_s >= 0)
+            p.count_drop_s = z.count_drop_s;
         auto it = std::find_if(tables_.begin(), tables_.end(),
                                [&](const Table &t) { return t.zone.id == z.id; });
         if (it != tables_.end()) {

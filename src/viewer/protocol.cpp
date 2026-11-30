@@ -323,6 +323,7 @@ std::string encode_zones(const std::vector<TableZone> &zones) {
             .kv("name", z.name)
             .kv("arrive_s", z.arrive_s, 3)
             .kv("leave_s", z.leave_s, 3)
+            .kv("count_drop_s", z.count_drop_s, 3)
             .kv("seats", z.seats);
         j.key("overrides").begin_object();
         for (auto &[k, v] : z.alert_overrides)
@@ -349,6 +350,7 @@ bool decode_zones(const std::string &json, std::vector<TableZone> &out) {
         z.name = ostr(o, "name", z.id);
         z.arrive_s = onum(o, "arrive_s", -1);
         z.leave_s = onum(o, "leave_s", -1);
+        z.count_drop_s = onum(o, "count_drop_s", -1);
         z.seats = int(onum(o, "seats"));
         ucl_object_iter_t it = nullptr;
         const ucl_object_t *e;

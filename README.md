@@ -112,6 +112,17 @@ settings deal with this, all per camera:
 
 Set any of them to 0 to turn it off.
 
+## Missed guests
+
+The opposite problem: a guest with their back to the camera, or hidden by
+another, is missed for a few seconds. The head count therefore rises at
+once but only drops after the lower count has held for
+`session.count_drop_s` (default 10 s). Override it per table in zones.ucl
+with `count_drop_s = 20;` in the table's block. The event log and
+statistics use the same held count that the screen shows.
+`session.count_stable_s` from earlier versions is no longer used; a config
+that still sets it starts normally and logs a warning.
+
 ## Licence
 
 BSD 2-Clause, see `LICENSE`. The test clip in `testdata/` is not part of the

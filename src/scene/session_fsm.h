@@ -8,8 +8,9 @@
 //   NEEDS_CLEANING --staff visit | cleaning_s elapsed--> FREE (emit Cleaned)
 //   NEEDS_CLEANING --people held arrive_s--> OCCUPIED (new party, uncleaned)
 //
-// Counts are debounced too: CountChanged is emitted only when a new count has
-// been stable for count_stable_s.
+// Head counts: the mode over count_window_s, capped at the seats. A higher
+// count is taken at once; a lower one only after it has held count_drop_s, so a
+// guest missed for a few seconds (back to the camera) does not dip the count.
 #pragma once
 
 #include <cstdint>
@@ -29,7 +30,7 @@ struct SessionParams {
     double leave_s = 60.0;        // M: empty this long => party left
     double cleaning_s = 300.0;    // auto-clear NEEDS_CLEANING; <=0 = never
     double count_window_s = 3.0;  // head count = mode of the counts over this window; 0 = off
-    double count_stable_s = 5.0;  // count must hold this long to be reported
+    double count_drop_s = 10.0;   // a lower count must hold this long to be shown
     double staff_min_s = 2.0;     // staff must be present this long to count as a visit
     int seats = 0;                // per table: reported counts never exceed this; 0 = no cap
 };
@@ -80,7 +81,7 @@ public:
 
 private:
     void start_session(double t, std::vector<SessionEvent> &out);
-    void track_count(double now, int guests, std::vector<SessionEvent> &out);
+    void track_count(double now, int count, std::vector<SessionEvent> &out);
     // Mode of the recent raw counts (ties: the most recent), clamped to seats.
     int smooth_count(double now, int guests);
     void track_staff(double now, bool staff_present, std::vector<SessionEvent> &out);
@@ -94,8 +95,9 @@ private:
     double cleaning_since_ = 0;
 
     int stable_count_ = 0;
-    int pending_count_ = 0;
-    double pending_since_ = 0;
+    int pending_count_ = 0;       // party size while ARRIVING / new party in NEEDS_CLEANING
+    bool below_ = false;          // smoothed count is below stable_count_ ...
+    double below_since_ = 0;      // ... since this time
     int max_count_ = 0;
     std::deque<std::pair<double, int>> history_;  // (t, raw guests) within count_window_s
     bool over_seats_ = false;

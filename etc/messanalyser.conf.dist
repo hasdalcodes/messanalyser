@@ -80,7 +80,7 @@ defaults {
         leave_s = 60;          # table empty this long => party left
         cleaning_s = 300;      # 'needs cleaning' clears after this (or on a staff visit); 0 = never
         count_window_s = 3;    # head count = most frequent count over this window (0 = off)
-        count_stable_s = 5;    # a head-count change must hold this long
+        count_drop_s = 10;     # a lower head count must hold this long (rises show at once)
         staff_min_s = 2;       # staff at the table this long => a staff visit
     }
 
