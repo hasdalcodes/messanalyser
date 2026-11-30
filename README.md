@@ -78,7 +78,9 @@ The FreeBSD port is in `port/`. To use it:
 | `src/viewer` | service ↔ viewer protocol, shared-memory frames, `messanalyser-view` |
 | `www/` | dashboard (plain JS, no build step) |
 | `etc/` | sample and production configs, rc.d script |
-| `tools/` | model download, user setup |
+| `tools/` | model download, user setup, root smoke test |
+| `docs/` | checklists: zone editor on a real display, first real camera |
+| `testdata/` | test zones and reference counts (the test clip itself is not distributed) |
 
 ## Window keys
 

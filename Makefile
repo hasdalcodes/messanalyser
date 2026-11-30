@@ -61,7 +61,7 @@ dist: .PHONY
 	cd ${.CURDIR} && tar -cf - --exclude '*.o' --exclude '*.pieo' --exclude '.depend*' \
 	    --exclude 'obj' \
 	    --exclude '*.debug' --exclude '*.full' --exclude 'var' --exclude 'testdata/*.mp4' \
-	    Makefile Makefile.inc src tests www etc tools models testdata port README.md LICENSE 2>/dev/null | \
+	    Makefile Makefile.inc src tests www etc tools models testdata port docs README.md LICENSE 2>/dev/null | \
 	    tar -xf - -C ${.OBJDIR}/messanalyser-${VERSION}
 	tar -czf ${.OBJDIR}/messanalyser-${VERSION}.tar.gz -C ${.OBJDIR} messanalyser-${VERSION}
 	@rm -rf ${.OBJDIR}/messanalyser-${VERSION}
