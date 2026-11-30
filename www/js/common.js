@@ -178,10 +178,12 @@ export function sceneFeed(cams, tracks, onScene, onStatus = () => {}) {
   };
 }
 
-// Guest count; "+" marks a count capped at the table's seats.
+// Guest count; "+" marks a count capped at the table's seats, "(3?)" a lower
+// count that is waiting out count_drop_s.
 export function countText(t, raw = false) {
   let n = raw ? t.raw : t.count;
   const over = raw ? t.seats > 0 && n > t.seats : t.over;
   if (t.seats > 0 && n > t.seats) n = t.seats;
-  return `${n}${over ? '+' : ''}`;
+  const hint = !raw && t.dropping > 0 ? ` (${t.dropping}?)` : '';
+  return `${n}${over ? '+' : ''}${hint}`;
 }

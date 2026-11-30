@@ -185,6 +185,10 @@ TEST(seat_cap_clamps_and_flags) {
     tv.over_seats = true;
     CHECK(count_text(tv) == "4+");
     tv.over_seats = false;
+    tv.dropping = 3;
+    CHECK(count_text(tv) == "4 (3?)");
+    CHECK(count_text(tv, true).find('?') == std::string::npos);
+    tv.dropping = 0;
     CHECK(count_text(tv) == "4");
     tv.state = TableState::Arriving;
     tv.raw_count = 7;

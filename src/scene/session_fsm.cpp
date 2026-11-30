@@ -58,6 +58,7 @@ void TableSession::track_count(double now, int count, std::vector<SessionEvent> 
             below_ = true;
             below_since_ = now;
         }
+        below_count_ = count;
         if (now - below_since_ < p_.count_drop_s)
             return;
         below_ = false;

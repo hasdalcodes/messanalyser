@@ -23,6 +23,8 @@ struct TableView {
     int raw_count = 0;          // people in the zone right now
     int seats = 0;              // cap; 0 = none
     bool over_seats = false;    // the count was clamped to seats
+    int dropping = 0;           // lower count waiting out count_drop_s; 0 = none
+    bool zoom = false;          // zoom pass on (far table)
     double dwell = 0;           // s since arrival
     std::optional<double> since_staff;
     bool staff_visited = false; // at least one staff visit this session

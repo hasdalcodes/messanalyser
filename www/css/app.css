@@ -249,6 +249,9 @@ table.data tr:hover td { background: var(--surface-2); }
 .alerts li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .alerts li.acked { opacity: .65; }
 .alert-chip { --dot: var(--st-occupied); }
+/* informational, not a state: no dot */
+.zoom-chip { margin-left: 6px; font-weight: 500; color: var(--ink-2); padding: 0 7px; }
+.zoom-chip::before { display: none; }
 .tcard .alert-list { display: flex; flex-wrap: wrap; gap: 4px; }
 .tcard.alerting { box-shadow: 0 0 0 2px var(--st-occupied); }
 @media (prefers-reduced-motion: no-preference) {

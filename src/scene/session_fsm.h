@@ -63,6 +63,9 @@ public:
     int stable_count() const { return stable_count_; }
     // The smoothed count went above the table's seats and was clamped.
     bool over_seats() const { return over_seats_; }
+    // A lower count waiting out count_drop_s (0 = none): the screen shows
+    // the held count with this as a hint.
+    int dropping_to() const { return has_session() && below_ ? below_count_ : 0; }
     bool has_session() const {
         return state_ == TableState::Occupied || state_ == TableState::Vacating;
     }
@@ -98,6 +101,7 @@ private:
     int pending_count_ = 0;       // party size while ARRIVING / new party in NEEDS_CLEANING
     bool below_ = false;          // smoothed count is below stable_count_ ...
     double below_since_ = 0;      // ... since this time
+    int below_count_ = 0;         // ... at this value (latest)
     int max_count_ = 0;
     std::deque<std::pair<double, int>> history_;  // (t, raw guests) within count_window_s
     bool over_seats_ = false;

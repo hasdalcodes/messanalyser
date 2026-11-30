@@ -515,6 +515,8 @@ void SceneEngine::step(const Frame &frame) {
         tv.raw_count = guests[i];
         tv.seats = t.zone.seats;
         tv.over_seats = t.session.over_seats();
+        tv.dropping = t.session.dropping_to();
+        tv.zoom = t.zone.zoom;
         tv.dwell = t.session.dwell(frame.t);
         tv.since_staff = t.session.since_staff(frame.t);
         tv.staff_visited = t.session.staff_visited();

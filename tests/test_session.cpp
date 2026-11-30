@@ -166,3 +166,18 @@ TEST(operator_reset) {
     CHECK(s.state() == TableState::Free);
     CHECK_EQ(count_type(ev, SessionEventType::Left), 1);
 }
+
+TEST(dropping_hint_while_held) {
+    TableSession s(P());
+    std::vector<SessionEvent> ev;
+    run(s, 0, 20, 4, false, ev);
+    CHECK_EQ(s.dropping_to(), 0);
+    run(s, 20, 25, 3, false, ev);  // lower count waiting out count_drop_s
+    CHECK_EQ(s.stable_count(), 4);
+    CHECK_EQ(s.dropping_to(), 3);
+    run(s, 25, 28, 4, false, ev);  // back: no hint
+    CHECK_EQ(s.dropping_to(), 0);
+    run(s, 28, 45, 3, false, ev);  // the drop is taken
+    CHECK_EQ(s.stable_count(), 3);
+    CHECK_EQ(s.dropping_to(), 0);
+}

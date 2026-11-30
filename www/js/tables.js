@@ -55,13 +55,16 @@ function render() {
     const alerts = Object.keys(ALERT_BITS).filter((k) => t.alerts & ALERT_BITS[k]);
     return el('article', { class: `tcard card st-${t.state}${t.alerts_unacked ? ' alerting' : ''}` },
       el('div', { class: 'top' },
-        el('div', {}, el('div', { class: 'tname' }, t.name), el('div', { class: 'cam' }, t.camName)),
+        el('div', {}, el('div', { class: 'tname' }, t.name),
+          el('div', { class: 'cam' }, t.camName,
+            t.zoom ? el('span', { class: 'chip zoom-chip', title: 'Zoom pass on: extra CNN look at a close-up of this table' }, 'zoom') : null)),
         stateChip(t.state)),
       alerts.length ? el('div', { class: 'alert-list' }, alerts.map((k) => el('span', { class: 'chip alert-chip' }, ALERT_LABELS[k]))) : null,
       el('dl', { class: 'facts' },
-        el('dt', {}, 'Guests'), el('dd', { class: 'num big', title: t.seats ? `capped at ${t.seats} seats` : '' }, seated ? countText(t) : t.state === 'arriving' ? countText(t, true) : '—'),
+        el('dt', {}, 'Guests'), el('dd', { class: 'num big', title: [t.seats ? `capped at ${t.seats} seats` : '', t.dropping ? `may drop to ${t.dropping}: a guest has not been seen for a few seconds` : ''].filter(Boolean).join('; ') }, seated ? countText(t) : t.state === 'arriving' ? countText(t, true) : '—'),
         el('dt', {}, 'Seated for'), el('dd', { class: 'num' }, seated ? hms(t.dwell) : '—'),
-        el('dt', {}, 'Since staff'), el('dd', { class: 'num' }, seated ? dur(t.since_staff ?? t.dwell) : '—')),
+        el('dt', {}, 'Since staff'), el('dd', { class: 'num' }, seated ? dur(t.since_staff ?? t.dwell) : '—'),
+        t.seats ? el('dt', {}, 'Seats') : null, t.seats ? el('dd', { class: 'num' }, String(t.seats)) : null),
       me.role === 'operator' && seated
         ? el('div', {}, el('button', { class: 'btn small danger', onclick: () => reset(t) }, 'Reset session'))
         : null);

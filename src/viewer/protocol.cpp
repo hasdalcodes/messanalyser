@@ -218,6 +218,8 @@ std::string encode_scene(const SceneState &s) {
             .kv("raw", t.raw_count)
             .kv("seats", t.seats)
             .kv("over", t.over_seats)
+            .kv("dropping", t.dropping)
+            .kv("zoom", t.zoom)
             .kv("dwell", t.dwell, 2)
             .kv("has_staff", t.since_staff.has_value())
             .kv("since_staff", t.since_staff.value_or(0), 2)
@@ -280,6 +282,8 @@ bool decode_scene(const std::string &json, SceneState &s) {
         t.raw_count = int(onum(o, "raw"));
         t.seats = int(onum(o, "seats"));
         t.over_seats = obool(o, "over");
+        t.dropping = int(onum(o, "dropping"));
+        t.zoom = obool(o, "zoom");
         t.dwell = onum(o, "dwell");
         if (obool(o, "has_staff"))
             t.since_staff = onum(o, "since_staff");

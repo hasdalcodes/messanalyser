@@ -42,7 +42,10 @@ std::string count_text(const TableView &t, bool raw) {
     bool over = raw ? (t.seats > 0 && n > t.seats) : t.over_seats;
     if (t.seats > 0 && n > t.seats)
         n = t.seats;
-    return std::to_string(n) + (over ? "+" : "");
+    std::string s = std::to_string(n) + (over ? "+" : "");
+    if (!raw && t.dropping > 0)
+        s += " (" + std::to_string(t.dropping) + "?)";  // may drop to this
+    return s;
 }
 
 std::string table_label(const TableView &t, const char *sep) {

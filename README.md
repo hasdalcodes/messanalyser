@@ -79,7 +79,7 @@ The FreeBSD port is in `port/`. To use it:
 | `www/` | dashboard (plain JS, no build step) |
 | `etc/` | sample and production configs, rc.d script |
 | `tools/` | model download, user setup, root smoke test |
-| `docs/` | checklists: zone editor on a real display, first real camera |
+| `docs/` | checklists: zone editor on a real display, first real camera, dashboard in Firefox |
 | `testdata/` | test zones and reference counts (the test clip itself is not distributed) |
 
 ## Window keys
@@ -124,6 +124,8 @@ once but only drops after the lower count has held for
 `session.count_drop_s` (default 10 s). Override it per table in zones.ucl
 with `count_drop_s = 20;` in the table's block. The event log and
 statistics use the same held count that the screen shows.
+While a lower count is waiting, the window and the dashboard show it as a
+hint: `4 (3?)` means 4 guests are held and 3 are seen right now.
 `session.count_stable_s` from earlier versions is no longer used; a config
 that still sets it starts normally and logs a warning.
 
@@ -143,9 +145,10 @@ set per camera with `anchor`:
 People at the back of the room can be too small for the CNN. Mark such a
 table with `Z` in the editor (or `zoom = true;` in zones.ucl): each CNN run
 then also looks at a close-up crop around it, cut from the camera's full
-resolution. The crop is the table's bounds widened by `cnn.zoom_margin`
-(0.5) of its width on each side and its height below, and `cnn.zoom_up` (1.5)
-of its height above. Overlapping crops are merged when the merged crop is no
+resolution; zoomed tables carry a `zoom` tag on the dashboard's Tables page.
+The crop is the table's bounds widened by `cnn.zoom_margin` (0.5) of its
+width on each side and its height below, and `cnn.zoom_up` (1.5) of its
+height above. Overlapping crops are merged when the merged crop is no
 bigger than the two apart. Boxes cut by a crop edge are dropped; the rest are
 merged with the full-frame boxes.
 

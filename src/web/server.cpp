@@ -759,6 +759,8 @@ std::string WebServer::scene_json(const WebCamera &cam, const SceneState &st, bo
             .kv("raw", t.raw_count)
             .kv("seats", t.seats)
             .kv("over", t.over_seats)
+            .kv("dropping", t.dropping)
+            .kv("zoom", t.zoom)
             .kv("dwell", t.dwell, 1)
             .kv("alerts", int64_t(t.alerts))
             .kv("alerts_unacked", int64_t(t.alerts_unacked));
