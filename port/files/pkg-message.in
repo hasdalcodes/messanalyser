@@ -1,0 +1,22 @@
+[
+{ type: install
+  message: <<EOM
+messanalyser is installed.
+
+1. Configure:  cp %%PREFIX%%/etc/messanalyser.conf.sample %%PREFIX%%/etc/messanalyser.conf
+   and set your cameras (and optionally the web block).
+2. Web users:  messanalyser -c %%PREFIX%%/etc/messanalyser.conf --add-user NAME --role operator
+   (run as user messanalyser, e.g. with su -m messanalyser -c '...')
+3. Logging:    the service logs to /var/log/messanalyser.log (rotated by
+   newsyslog). Create it once and let syslogd pick up the new rule:
+     touch /var/log/messanalyser.log && service syslogd reload
+4. Start:      sysrc messanalyser_enable=YES && service messanalyser start
+5. Local window: every viewer needs group messanalyser-view (watch only);
+   operators also need group messanalyser (full control):
+     pw groupmod messanalyser-view -m <login> && pw groupmod messanalyser -m <login>
+   then run messanalyser-view.
+
+ncnn: build misc/ncnn with the VULKAN option off for CPU-only inference.
+EOM
+}
+]

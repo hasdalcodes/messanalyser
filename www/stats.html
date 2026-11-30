@@ -1,0 +1,68 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>messanalyser · Stats</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/stats.js"></script>
+</head>
+<body>
+  <main>
+    <div class="page-head">
+      <h1>Stats</h1>
+      <div class="toolbar">
+        <button class="btn small" id="prev" aria-label="Previous day">‹</button>
+        <input type="date" id="day" aria-label="Day">
+        <button class="btn small" id="next" aria-label="Next day">›</button>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi card"><div class="label">Parties seated</div><div class="value num" id="k-turns">—</div><div class="sub">table turns, all tables</div></div>
+      <div class="kpi card"><div class="label">Average stay</div><div class="value num" id="k-dwell">—</div><div class="sub">parties that have left</div></div>
+      <div class="kpi card"><div class="label">Average wait for staff</div><div class="value num" id="k-wait">—</div><div class="sub">arrival to first staff visit</div></div>
+      <div class="kpi card"><div class="label">Busiest hour</div><div class="value num" id="k-peak">—</div><div class="sub" id="k-peak-sub">share of tables occupied</div></div>
+    </div>
+
+    <section class="panel card">
+      <div class="panel-head">
+        <div><h2>Occupancy by hour</h2><div class="sub">Share of tables occupied, averaged over 5-minute samples</div></div>
+        <label class="check"><input type="checkbox" id="occ-table"> Show as table</label>
+      </div>
+      <div class="chart" id="occ"></div>
+      <div class="table-wrap hidden" id="occ-tab"></div>
+    </section>
+
+    <section class="panel card">
+      <div class="panel-head">
+        <div><h2>Parties seated per table</h2><div class="sub">Table turns on the selected day</div></div>
+      </div>
+      <div class="chart" id="turns"></div>
+    </section>
+
+    <section class="panel card">
+      <div class="panel-head">
+        <div><h2>Where people spent time</h2><div class="sub">Presence over the selected day, on the current camera picture</div></div>
+        <div class="toolbar">
+          <span class="legend-ramp">less <i></i> more</span>
+          <select id="heat-group" aria-label="Heatmap group">
+            <option value="guests">Guests</option>
+            <option value="staff">Staff</option>
+            <option value="all">Everyone</option>
+          </select>
+        </div>
+      </div>
+      <div class="heat-grid" id="heatmaps"></div>
+    </section>
+
+
+    <section class="panel card">
+      <div class="panel-head"><h2>Per table</h2></div>
+      <div class="table-wrap" id="tables"></div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Service account and groups (see share/messanalyser/setup-user.sh).
+pw groupshow messanalyser >/dev/null 2>&1 || pw groupadd messanalyser
+pw groupshow messanalyser-view >/dev/null 2>&1 || pw groupadd messanalyser-view
+if ! pw usershow messanalyser >/dev/null 2>&1; then
+	pw useradd messanalyser -g messanalyser -G messanalyser-view \
+	    -d /nonexistent -s /usr/sbin/nologin -c "messanalyser service"
+fi
+exit 0

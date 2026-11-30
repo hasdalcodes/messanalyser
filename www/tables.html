@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>messanalyser · Tables</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/tables.js"></script>
+</head>
+<body>
+  <main>
+    <div class="page-head">
+      <h1>Tables</h1>
+      <div class="summary" id="summary"></div>
+      <div class="spacer"></div>
+      <div class="toolbar">
+        <label class="check">Sort
+          <select id="sort">
+            <option value="status">Status, longest first</option>
+            <option value="wait">Longest without staff</option>
+            <option value="name">Name</option>
+          </select>
+        </label>
+      </div>
+    </div>
+    <div class="board" id="board"></div>
+    <p class="notice hidden" id="empty">No tables yet. Draw table zones in the local window's zone editor (key E).</p>
+  </main>
+</body>
+</html>

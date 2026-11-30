@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# Build outputs (see Makefile.inc: everything builds into obj/)
+obj/
+# Release artefacts from `make dist` and the port
+*.tar.gz
+*.pkg
+# Downloaded by `make models`
+/models/
+# Runtime data from local test runs
+/var/
+/auto.crt
+/auto.key
+# Test clip has no licence: local use only, never commit
+/testdata/*.mp4

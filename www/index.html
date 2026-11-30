@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>messanalyser · Live</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/live.js"></script>
+</head>
+<body>
+  <main>
+    <div class="page-head">
+      <h1>Live</h1>
+      <div class="toolbar">
+        <select id="camera" aria-label="Camera"></select>
+        <div class="seg" role="group" aria-label="Video mode">
+          <button id="mode-mjpeg" aria-pressed="true" title="Server-drawn overlay; works with every camera">MJPEG</button>
+          <button id="mode-raw" aria-pressed="false" title="Camera's own H.264 stream, overlay drawn in the browser">Raw video</button>
+        </div>
+        <label class="check" id="boxes-wrap"><input type="checkbox" id="boxes" checked> Person boxes</label>
+        <select id="heat" aria-label="Heatmap">
+          <option value="">No heatmap</option>
+          <option value="guests">Heatmap: guests</option>
+          <option value="staff">Heatmap: staff</option>
+          <option value="all">Heatmap: everyone</option>
+        </select>
+        <select id="heat-window" aria-label="Heatmap period">
+          <option value="hour">Last hour</option>
+          <option value="today">Today</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </main>
+</body>
+</html>

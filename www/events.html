@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: BSD-2-Clause -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>messanalyser · Events</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/app.css">
+  <script type="module" src="/js/events.js"></script>
+</head>
+<body>
+  <main>
+    <div class="page-head">
+      <h1>Events</h1>
+      <div class="toolbar">
+        <input type="date" id="day" aria-label="Day">
+        <select id="camera" aria-label="Camera"><option value="">All cameras</option></select>
+        <select id="type" aria-label="Event type">
+          <option value="">All events</option>
+          <option value="arrived">Arrived</option>
+          <option value="left">Left</option>
+          <option value="staff_visit">Staff visit</option>
+          <option value="count_changed">Count changed</option>
+          <option value="cleaned">Cleaned</option>
+          <option value="reset">Reset</option>
+          <option value="alert_raised">Alerts</option>
+        </select>
+        <input type="text" id="table" placeholder="Table id (e.g. T4)" size="14" aria-label="Table">
+      </div>
+    </div>
+    <section class="card">
+      <div class="table-wrap">
+        <table class="data">
+          <thead><tr>
+            <th>Time</th><th>Camera</th><th>Table</th><th>Event</th>
+            <th class="r">Guests</th><th class="r">Duration / wait</th><th>Snapshot</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <span class="muted num" id="range"></span>
+        <button class="btn small" id="prev">Newer</button>
+        <button class="btn small" id="next">Older</button>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

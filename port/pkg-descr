@@ -1,0 +1,12 @@
+messanalyser watches restaurant IP cameras (RTSP) and reports, per table,
+how many guests are seated, how long they have been there, and when staff
+last visited. It logs sessions and alerts to SQLite and syslog, takes
+snapshots, keeps heatmaps, and suggests table zones from where people sit.
+
+Detection is classical background subtraction, a CNN (NanoDet-Plus on
+ncnn, CPU), or a hybrid of both. Tracking: centroid, SORT or ByteTrack.
+
+It runs as an rc.d service with an HTTPS web dashboard (live video with
+overlay, tables board, event log, daily statistics) and a local SDL3
+window, messanalyser-view, connected through a UNIX socket and shared
+memory.

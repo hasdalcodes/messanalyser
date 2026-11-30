@@ -1,0 +1,183 @@
+# SPDX-License-Identifier: BSD-2-Clause
+# messanalyser configuration (UCL syntax, see libucl).
+# Copy to %%PREFIX%%/etc/messanalyser.conf and adapt the cameras block.
+
+general {
+    # Event database, zones, snapshots, heatmaps, learned data.
+    data_dir = "/var/db/messanalyser";
+    # zones_file = "/var/db/messanalyser/zones.ucl";   # default: <data_dir>/zones.ucl
+    # db_file = "/var/db/messanalyser/events.db";      # default: <data_dir>/events.db
+    log_level = "info";                  # error | warning | info | debug
+    log_stderr = false;                  # the service logs to syslog
+    models_dir = "%%PREFIX%%/share/messanalyser/models";
+}
+
+ui {
+    enabled = true;
+    width = 1280;
+    height = 720;
+    fullscreen = false;
+    renderer = "auto";         # auto | opengl | opengles2 | vulkan | gpu | software
+    font = "/usr/local/share/fonts/dejavu/DejaVuSans.ttf";
+    font_size = 13;
+}
+
+snapshots {
+    enabled = true;
+    on = ["arrived", "left", "alert"]; # session events and/or "alert" (alert raised)
+    blur_people = false;
+    jpeg_quality = 85;
+    # dir = "/var/db/messanalyser/snapshots";   # default: <data_dir>/snapshots
+}
+
+# Web dashboard (HTTPS only). Off unless `listen` is set; there is no default.
+# Users: messanalyser -c <config> --add-user NAME --role viewer|operator
+# web {
+#     listen = "0.0.0.0:8443";              # address:port ("[::]:8443" for IPv6)
+#     tls {
+#         cert = "%%PREFIX%%/etc/messanalyser/cert.pem";
+#         key = "%%PREFIX%%/etc/messanalyser/key.pem";
+#         # Or let messanalyser create a self-signed pair (in data_dir) if missing:
+#         # generate_self_signed = true;
+#     }
+#     www_dir = "%%PREFIX%%/share/messanalyser/www";
+#     session_hours = 12;
+# }
+
+
+# Local window (messanalyser-view) for the running service. Members of
+# `group` get full control; members of `readonly_group` can only watch.
+viewer {
+    socket = "/var/run/messanalyser/view.sock";
+    group = "messanalyser";
+    readonly_group = "messanalyser-view";
+}
+
+# Alert webhook: JSON POST on alert raised / cleared. With a secret, the body
+# is signed: X-Messanalyser-Signature: sha256=<hex HMAC-SHA256(secret, body)>.
+# webhook {
+#     url = "https://chat.example.com/hooks/abc";
+#     secret = "change-me";
+#     timeout_s = 5;
+#     retries = 3;
+# }
+
+retention {
+    events_days = 90;
+    snapshots_days = 14;
+}
+
+# Applies to every camera unless the camera block overrides it.
+defaults {
+    analysis_fps = 8;          # display runs at the camera's rate regardless
+    analysis_width = 640;      # frames are downscaled to this width for analysis
+    detector = "classical";    # classical | cnn | hybrid
+    tracker = "centroid";      # centroid | sort | bytetrack
+    anchor = "foot";           # foot: angled cameras; center: top-down cameras
+
+    session {
+        arrive_s = 10;         # people present this long => party arrived
+        leave_s = 60;          # table empty this long => party left
+        cleaning_s = 300;      # 'needs cleaning' clears after this (or on a staff visit); 0 = never
+        count_window_s = 3;    # head count = most frequent count over this window (0 = off)
+        count_stable_s = 5;    # a head-count change must hold this long
+        staff_min_s = 2;       # staff at the table this long => a staff visit
+    }
+
+    tracking {
+        min_hits = 3;
+        max_missed = 15;
+        max_dist = 1.0;        # centroid: max jump between frames, in box diagonals
+        iou_threshold = 0.3;   # sort, bytetrack: min box overlap to match
+        high_score = 0.3;      # bytetrack: first-pass / new-track confidence
+        low_score = 0.15;      # bytetrack: second-pass confidence (occluded people)
+        # Duplicate tracks: overlapping this much on merge_frames consecutive
+        # analysis frames => one person, the younger track is dropped (0 = off).
+        merge_iou = 0.6;
+        merge_contain = 0.8;   # fraction of the smaller box inside the other
+        merge_frames = 3;
+    }
+
+    classical {
+        background = "mog2";        # mog2 | selective (selective keeps still, seated people)
+        # reference_image = "<data_dir>/reference-<camera>.png";  # default; captured with B in the UI
+        mog2_history = 3000;        # mog2: frames of memory (at analysis_fps)
+        mog2_var_threshold = 24;
+        mog2_learn_rate = -1;       # -1 = automatic (fixed 1/history once a reference is loaded)
+        learn_rate = 0.01;          # selective: background adaption per analysis frame
+        fg_learn_rate = 0.0002;     # selective: slow absorption of foreground (ghosts)
+        warmup_s = 5;               # selective: fast learning at start when no reference
+        diff_threshold = 30;        # selective
+        shadow_suppression = true;  # selective
+        open_px = 3;
+        close_px = 9;
+        # Perspective: expected person height (px, at analysis_width) at the
+        # top and bottom of the image. Tune per camera.
+        person_h_top = 40;
+        person_h_bottom = 160;
+        person_aspect = 0.45;
+        person_fill = 0.55;
+        min_area_frac = 0.25;
+        max_split = 8;
+    }
+
+    # CNN person detector (detector = cnn | hybrid). NanoDet-Plus on ncnn, CPU.
+    # Models: run tools/fetch-models.sh. NanoDet scores are IoU-aware: good
+    # detections score ~0.3-0.7.
+    cnn {
+        model = "nanodet-plus-m_416";   # or "nanodet-plus-m-1.5x_416" (more accurate, ~2x CPU)
+        input_size = 416;               # network input width; 640 finds smaller/farther people
+        score_threshold = 0.3;          # bytetrack additionally uses tracking.low_score
+        nms_iou = 0.5;
+        containment = 0.7;              # drop a box this much inside a better one (0 = off)
+        threads = 2;
+    }
+
+    # detector = hybrid: CNN on motion inside table zones, plus a periodic refresh.
+    hybrid {
+        refresh_s = 3;                  # CNN at least this often
+        max_cnn_fps = 4;                # CNN at most this often
+        min_motion_px = 150;            # foreground pixels in table zones that count as motion
+    }
+
+    # Alert thresholds (seconds); per-table overrides go in zones.ucl
+    # (wait_first_s, wait_repeat_s, cleaning_s, long_stay_s).
+    alerts {
+        enabled = true;
+        wait_first_s = 300;             # seated, no staff visit since arrival
+        wait_repeat_s = 900;            # seated, no staff visit since the last one
+        cleaning_s = 300;               # table left uncleaned
+        long_stay_s = 7200;             # party seated this long
+        offline_s = 30;                 # camera disconnected
+    }
+
+    # Staff vs guest: weighted fusion of four signals (weight 0 disables one).
+    staff {
+        weights { heuristic = 1; uniform = 2; zone = 3; badge = 4; }
+        on = 0.6;                       # smoothed score to become staff...
+        off = 0.4;                      # ...and to stop being staff
+        smoothing_s = 2;
+        standing_aspect = 1.8;          # heuristic: box height/width above this = standing
+        moving_speed = 0.6;             # heuristic: box heights per second above this = moving
+        uniform_match = 0.4;            # uniform: torso match that counts as 100 %
+        # uniform_file = "<data_dir>/uniform-<camera>.yml";   # default; learned with U in the UI
+        aruco_dict = "4X4_50";          # badge: printed ArUco markers on the uniform
+        aruco_ids = [];                 # empty = any id
+        aruco_fps = 2;                  # full-resolution marker search rate; 0 = off
+        badge_hold_s = 30;
+    }
+}
+
+cameras {
+    # One block per camera; the block name is the camera id.
+    dining {
+        name = "Dining room";
+        url = "rtsp://user:password@192.168.1.64:554/Streaming/Channels/101";
+        rtsp_transport = "tcp";
+        detector = "hybrid";
+        tracker = "bytetrack";
+        # Perspective for the classical detector (person height in px at
+        # analysis_width, top and bottom of the picture):
+        # classical { person_h_top = 30; person_h_bottom = 130; }
+    }
+}

@@ -1,0 +1,118 @@
+# messanalyser
+
+Live restaurant table analytics from IP cameras, for FreeBSD. C++20, BSD make.
+
+For each table it reports how many guests are seated, how long they have
+been there, and when staff last visited. It logs sessions and alerts, and
+shows everything as a live overlay: in a local SDL3 window
+(`messanalyser-view`) and in an HTTPS web dashboard.
+
+## Build
+
+```sh
+pkg install ffmpeg opencv sdl3 sdl3_ttf libwebsockets libucl sqlite3 curl dejavu
+# ncnn (CNN detector): from ports, CPU only
+echo 'misc_ncnn_UNSET+=VULKAN' >> /etc/make.conf
+cd /usr/ports/misc/ncnn && make BATCH=yes install clean
+
+make            # messanalyser, messanalyser-view, unit tests
+make test       # unit tests
+make models     # NanoDet-Plus models (Apache-2.0) into models/
+make run        # sample config: test clip (testdata/), window, ./var
+```
+
+## Install as a service
+
+```sh
+make install                     # PREFIX=/usr/local, honours DESTDIR
+make setup-user                  # as root: user messanalyser, groups messanalyser(-view)
+cp /usr/local/etc/messanalyser.conf.sample /usr/local/etc/messanalyser.conf   # set cameras
+su -m messanalyser -c 'messanalyser -c /usr/local/etc/messanalyser.conf --add-user NAME --role operator'
+sysrc messanalyser_enable=YES
+service messanalyser start       # headless: analysis, logging, web, viewer socket
+messanalyser-view                # local window (group messanalyser-view: watch only;
+                                 #   operators need messanalyser as well: full control)
+```
+
+`service messanalyser configtest` checks the configuration.
+
+The service logs to `/var/log/messanalyser.log` (a rule in
+`PREFIX/etc/syslog.d`, rotated daily or at 1 MB by `PREFIX/etc/newsyslog.conf.d`,
+7 kept). Once after installing: `touch /var/log/messanalyser.log && service syslogd reload`.
+
+`tools/root-smoke-test.sh` (as root) checks an installed system end to end: the
+service account, the rc.d service, restart after a crash, and viewer socket
+permissions. Pass `-p messanalyser-0.4.0.pkg` to install the package first and
+`-v testdata/restaurant_cctv.mp4` for a test camera. It prints PASS/FAIL per step
+and puts rc.conf back as it was.
+
+The FreeBSD port is in `port/`. To use it:
+
+1. Run `make dist`.
+2. Copy the tarball to `/usr/ports/distfiles`.
+3. Copy `port/` to `/usr/ports/multimedia/messanalyser`.
+4. In that directory run `make makesum install`.
+
+## Programs
+
+| | |
+|---|---|
+| `messanalyser` | The analysis service. With a display and without `-n` it also opens the window in-process. |
+| `messanalyser -n` | Headless (the rc.d service). |
+| `messanalyser --add-user / --passwd / --del-user / --set-role / --list-users` | Web users (SQLite, SHA-512 crypt). |
+| `messanalyser --check-config` | Validate the configuration. |
+| `messanalyser-view` | Window for the running service (UNIX socket + shared-memory video). |
+
+## Layout
+
+| Path | Contents |
+|---|---|
+| `src/core` | config (UCL), logging (syslog), event bus, maintenance |
+| `src/video` | RTSP/file input (libav), packet queue, fMP4 remux |
+| `src/vision` | classical / CNN (ncnn) / hybrid detectors, trackers, staff scoring |
+| `src/scene` | zones, table sessions, alerts, heatmaps, table suggestions, analysis loop |
+| `src/store` | SQLite events, users, queries, snapshots, webhook |
+| `src/web` | HTTPS/WebSocket server (libwebsockets), MJPEG, TLS certificates |
+| `src/ui` | SDL3 window, overlay, zone editor |
+| `src/viewer` | service ↔ viewer protocol, shared-memory frames, `messanalyser-view` |
+| `www/` | dashboard (plain JS, no build step) |
+| `etc/` | sample and production configs, rc.d script |
+| `tools/` | model download, user setup |
+
+## Window keys
+
+Press `H` in the window for the full list. The main ones:
+
+| Key | Action |
+|---|---|
+| `E` | zone editor |
+| `A` | suggest tables (in the editor) |
+| `+` / `-` | seats of the selected table (in the editor); caps its head count, shown as `4+` |
+| `I` | cycle zone kind: table, ignore, staff (in the editor) |
+| `M` / `Shift+M` | heatmap / heatmap period |
+| `K` | acknowledge alerts |
+| `B` | capture empty-room reference |
+| `U` | sample the staff uniform colour |
+| `R` | reset a table |
+| `D` | detector mask |
+| `G` | grid of all cameras |
+| `F12` | screenshot |
+
+## Duplicate detections
+
+The same person is sometimes detected twice (a box inside a box). Four
+settings deal with this, all per camera:
+
+| Setting | Default | Effect |
+|---|---|---|
+| `cnn.containment` | 0.7 | drop a box whose area lies at least this much inside a better one |
+| `tracking.merge_iou` / `merge_contain` / `merge_frames` | 0.6 / 0.8 / 3 | merge two tracks that overlap this much for this many analysis frames (older id kept) |
+| `session.count_window_s` | 3 | table head count = most frequent count over this window |
+| `seats` (per table, in zones.ucl or `+`/`-` in the editor) | 0 (off) | head count never exceeds it; capped counts show as `4+` |
+
+Set any of them to 0 to turn it off.
+
+## Licence
+
+BSD 2-Clause, see `LICENSE`. The test clip in `testdata/` is not part of the
+project and is not redistributed.
