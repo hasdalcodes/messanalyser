@@ -39,6 +39,9 @@ public:
 
     void start();
     void stop();
+    // --eval: analyse one frame synchronously on the caller's thread (frame.t
+    // = media time). Never mix with start().
+    void analyse(const Frame &frame) { step(frame); }
 
     const LatestSlot<SceneState> &scene() const { return scene_; }
 

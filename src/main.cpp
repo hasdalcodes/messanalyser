@@ -6,6 +6,7 @@
 #include "core/fsutil.h"
 #include "core/log.h"
 #include "core/maintenance.h"
+#include "eval.h"
 #include "scene/alerts.h"
 #include "store/webhook.h"
 #include "scene/scene_engine.h"
@@ -54,14 +55,19 @@ void usage(const char *prog) {
             "       %s [-c config] --add-user NAME [--role viewer|operator]\n"
             "       %s [-c config] --passwd NAME | --del-user NAME | --set-role NAME --role ROLE\n"
             "       %s [-c config] --list-users | --check-config\n"
+            "       %s [-c config] --eval reference.csv [--camera ID] [--detectors a,b,c]\n"
             "  -c, --config FILE    configuration (default /usr/local/etc/messanalyser.conf)\n"
             "  -n, --headless       no window (analysis, logging and web only)\n"
             "  -v, --verbose        debug logging to stderr\n"
             "      --shot FILE      save a screenshot of the window...\n"
             "      --shot-after S   ...S seconds after start (default 10)\n"
             "      --exit-after S   quit after S seconds\n"
+            "      --eval CSV       accuracy benchmark: play the camera's file as fast as possible\n"
+            "                       and compare table counts with CSV (time_s,table,count)\n"
+            "      --camera ID      camera to evaluate (needed with several cameras)\n"
+            "      --detectors LIST compare detectors, e.g. classical,cnn,hybrid (default: config's)\n"
             "Web users: passwords are read from the terminal (or one line from stdin).\n",
-            prog, prog, prog, prog);
+            prog, prog, prog, prog, prog);
 }
 
 // Reads a new password: twice from the terminal, or one line from stdin.
@@ -140,6 +146,7 @@ int main(int argc, char **argv) {
     bool verbose = false, headless = false;
     std::string user_cmd, user_name, user_role;
     ma::ui::RunOptions ropt;
+    ma::EvalOptions eval;
     ropt.shot_after = 10;
 
     static const option longopts[] = {
@@ -157,6 +164,9 @@ int main(int argc, char **argv) {
         {"set-role", required_argument, nullptr, 13},
         {"list-users", no_argument, nullptr, 14},
         {"role", required_argument, nullptr, 15},
+        {"eval", required_argument, nullptr, 20},
+        {"camera", required_argument, nullptr, 21},
+        {"detectors", required_argument, nullptr, 22},
         {"help", no_argument, nullptr, 'h'},
         {nullptr, 0, nullptr, 0},
     };
@@ -177,6 +187,20 @@ int main(int argc, char **argv) {
         case 14: user_cmd = "list"; break;
         case 15: user_role = optarg; break;
         case 16: user_cmd = "check"; break;
+        case 20: eval.reference = optarg; break;
+        case 21: eval.camera = optarg; break;
+        case 22: {
+            std::string s = optarg;
+            for (size_t p = 0; p <= s.size();) {
+                size_t c = s.find(',', p);
+                if (c == std::string::npos)
+                    c = s.size();
+                if (c > p)
+                    eval.detectors.push_back(s.substr(p, c - p));
+                p = c + 1;
+            }
+            break;
+        }
         default: usage(argv[0]); return ch == 'h' ? 0 : 64;
         }
     }
@@ -195,6 +219,11 @@ int main(int argc, char **argv) {
     }
     if (!user_cmd.empty())
         return user_command(cfg, user_cmd, user_name, user_role);
+    if (!eval.reference.empty()) {
+        ma::log::init("messanalyser", true, verbose ? LOG_DEBUG : LOG_WARNING);
+        av_log_set_level(AV_LOG_ERROR);
+        return ma::run_eval(cfg, eval);
+    }
 
     ma::log::init("messanalyser", verbose || cfg.log_stderr, verbose ? LOG_DEBUG : cfg.log_level);
     av_log_set_level(verbose ? AV_LOG_WARNING : AV_LOG_ERROR);

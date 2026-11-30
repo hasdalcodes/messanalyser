@@ -4,7 +4,7 @@ PROG_CXX=	messanalyser
 MAN=
 BINDIR?=	${PREFIX}/bin
 
-SRCS=	main.cpp \
+SRCS=	main.cpp eval.cpp \
 	config.cpp event_bus.cpp log.cpp maintenance.cpp \
 	video_source.cpp fmp4_muxer.cpp \
 	classical_detector.cpp cnn_detector.cpp hybrid_detector.cpp staff_scorer.cpp vision_util.cpp \

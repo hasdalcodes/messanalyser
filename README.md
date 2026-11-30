@@ -61,6 +61,7 @@ The FreeBSD port is in `port/`. To use it:
 | `messanalyser -n` | Headless (the rc.d service). |
 | `messanalyser --add-user / --passwd / --del-user / --set-role / --list-users` | Web users (SQLite, SHA-512 crypt). |
 | `messanalyser --check-config` | Validate the configuration. |
+| `messanalyser --eval FILE.csv [--detectors a,b]` | Accuracy benchmark against hand counts (see below). |
 | `messanalyser-view` | Window for the running service (UNIX socket + shared-memory video). |
 
 ## Layout
@@ -151,6 +152,29 @@ near table gives a large crop and little magnification). If analysis can no
 longer keep up with `analysis_fps`, the log says so once a minute. The
 `hybrid` detector runs the CNN only a few times per second and is the
 cheaper choice with zoom.
+
+## Accuracy benchmark
+
+```sh
+messanalyser -c my.conf --eval testdata/reference.csv --detectors classical,cnn,hybrid
+```
+
+plays the camera's file as fast as the CPU allows, analyses it exactly as
+live (`analysis_fps` on the file's own clock), and compares the count shown
+for each table with a CSV of hand counts (`time_s,table,count`, `#`
+comments). It prints the mean absolute error, the share of exact and ±1
+counts, the per-table error and every compared count. `--camera ID` picks the
+camera when there are several. Snapshots are off and events are not stored.
+
+`testdata/reference.csv` holds counts for the test clip against
+`testdata/zones.sample.ucl` (point `zones_file` there). Results with
+`hybrid`/`cnn` (1.5x model at 640 px):
+
+| | MAE | within ±1 | CNN ms/frame |
+|---|---|---|---|
+| cnn, no zoom | 1.56 | 50 % | 79 |
+| cnn, zoom on T4–T6 | 1.07 | 76 % | 273 |
+| hybrid, zoom on T4–T6 | 1.37 | 67 % | 122 |
 
 ## Licence
 
