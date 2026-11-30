@@ -42,7 +42,7 @@ The service logs to `/var/log/messanalyser.log` (a rule in
 
 `tools/root-smoke-test.sh` (as root) checks an installed system end to end: the
 service account, the rc.d service, restart after a crash, and viewer socket
-permissions. Pass `-p messanalyser-0.5.0.pkg` to install the package first and
+permissions. Pass `-p messanalyser-0.5.1.pkg` to install the package first and
 `-v testdata/restaurant_cctv.mp4` for a test camera. It prints PASS/FAIL per step
 and puts rc.conf back as it was.
 
