@@ -21,6 +21,7 @@ struct EvalOptions {
     std::string reference;                  // CSV path
     std::string camera;                     // camera id; empty = the only camera
     std::vector<std::string> detectors;     // empty = the camera's own detector
+    std::vector<std::string> trackers;      // empty = the camera's own tracker
 };
 
 // Prints the report to stdout. Returns a process exit code.

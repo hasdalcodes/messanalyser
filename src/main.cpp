@@ -55,7 +55,7 @@ void usage(const char *prog) {
             "       %s [-c config] --add-user NAME [--role viewer|operator]\n"
             "       %s [-c config] --passwd NAME | --del-user NAME | --set-role NAME --role ROLE\n"
             "       %s [-c config] --list-users | --check-config\n"
-            "       %s [-c config] --eval reference.csv [--camera ID] [--detectors a,b,c]\n"
+            "       %s [-c config] --eval reference.csv [--camera ID] [--detectors a,b] [--trackers a,b]\n"
             "  -c, --config FILE    configuration (default /usr/local/etc/messanalyser.conf)\n"
             "  -n, --headless       no window (analysis, logging and web only)\n"
             "  -v, --verbose        debug logging to stderr\n"
@@ -66,6 +66,7 @@ void usage(const char *prog) {
             "                       and compare table counts with CSV (time_s,table,count)\n"
             "      --camera ID      camera to evaluate (needed with several cameras)\n"
             "      --detectors LIST compare detectors, e.g. classical,cnn,hybrid (default: config's)\n"
+            "      --trackers LIST  compare trackers, e.g. centroid,sort,bytetrack (default: config's)\n"
             "Web users: passwords are read from the terminal (or one line from stdin).\n",
             prog, prog, prog, prog, prog);
 }
@@ -167,6 +168,7 @@ int main(int argc, char **argv) {
         {"eval", required_argument, nullptr, 20},
         {"camera", required_argument, nullptr, 21},
         {"detectors", required_argument, nullptr, 22},
+        {"trackers", required_argument, nullptr, 23},
         {"help", no_argument, nullptr, 'h'},
         {nullptr, 0, nullptr, 0},
     };
@@ -189,14 +191,16 @@ int main(int argc, char **argv) {
         case 16: user_cmd = "check"; break;
         case 20: eval.reference = optarg; break;
         case 21: eval.camera = optarg; break;
-        case 22: {
+        case 22:
+        case 23: {
+            auto &list = ch == 22 ? eval.detectors : eval.trackers;
             std::string s = optarg;
             for (size_t p = 0; p <= s.size();) {
                 size_t c = s.find(',', p);
                 if (c == std::string::npos)
                     c = s.size();
                 if (c > p)
-                    eval.detectors.push_back(s.substr(p, c - p));
+                    list.push_back(s.substr(p, c - p));
                 p = c + 1;
             }
             break;

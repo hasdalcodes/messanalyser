@@ -94,13 +94,17 @@ struct Result {
     double ms_sum = 0, ms_max = 0, wall_s = 0;
 };
 
-// Plays the file once through a fresh engine with detector `det`.
+// Plays the file once through a fresh engine with detector `det` and tracker
+// `trk` (empty = the camera's). `label` names the run in the report.
 Result play(const CameraConfig &cam_in, const Config &cfg, const std::string &det,
+            const std::string &trk, const std::string &label,
             ZoneStore &zones, const std::vector<RefRow> &ref) {
     Result res;
-    res.detector = det;
+    res.detector = label;
     CameraConfig cam = cam_in;
     cam.detector = det;
+    if (!trk.empty())
+        cam.tracker = trk;
     cam.loop = false;
     cam.realtime = false;
 
@@ -306,25 +310,35 @@ int run_eval(const Config &cfg, const EvalOptions &opt) {
     printf("      shown = the held count on screen; raw = people in the zone on that frame\n\n");
 
     std::vector<Result> results;
-    for (auto &d : dets) {
-        fprintf(stderr, "eval: playing with detector %s...\n", d.c_str());
-        results.push_back(play(*cam, cfg, d, zones, ref));
-    }
+    std::vector<std::string> trks = opt.trackers;
+    for (auto &t : trks)
+        if (t != "centroid" && t != "sort" && t != "bytetrack") {
+            fprintf(stderr, "messanalyser: --trackers: unknown tracker '%s'\n", t.c_str());
+            return 64;
+        }
+    if (trks.empty())
+        trks.push_back("");
+    for (auto &d : dets)
+        for (auto &t : trks) {
+            std::string label = t.empty() ? d : d + "/" + t;
+            fprintf(stderr, "eval: playing with %s...\n", label.c_str());
+            results.push_back(play(*cam, cfg, d, t, label, zones, ref));
+        }
 
-    printf("%-10s %6s %7s %8s %8s %8s %8s %7s\n", "detector", "MAE", "exact", "within1",
+    printf("%-18s %6s %7s %8s %8s %8s %8s %7s\n", "run", "MAE", "exact", "within1",
            "raw MAE", "ms/frm", "max ms", "frames");
     for (auto &r : results) {
         if (!r.ok) {
-            printf("%-10s  failed: %s\n", r.detector.c_str(), r.error.c_str());
+            printf("%-18s  failed: %s\n", r.detector.c_str(), r.error.c_str());
             continue;
         }
         Score s = score(r, ref);
-        printf("%-10s %6.2f %6.0f%% %7.0f%% %8.2f %8.1f %8.1f %7d\n", r.detector.c_str(), s.mae,
+        printf("%-18s %6.2f %6.0f%% %7.0f%% %8.2f %8.1f %8.1f %7d\n", r.detector.c_str(), s.mae,
                100.0 * s.exact / s.n, 100.0 * s.within1 / s.n, s.raw_mae,
                r.frames ? r.ms_sum / r.frames : 0, r.ms_max, r.frames);
     }
 
-    printf("\nMAE per table (reference total in brackets: sum of counts / rows)\n%-10s", "detector");
+    printf("\nMAE per table (reference total in brackets: sum of counts / rows)\n%-18s", "run");
     for (auto &t : ref_tables) {
         int sum = 0, n = 0;
         for (auto &r : ref)
@@ -340,7 +354,7 @@ int run_eval(const Config &cfg, const EvalOptions &opt) {
     for (auto &r : results) {
         if (!r.ok)
             continue;
-        printf("%-10s", r.detector.c_str());
+        printf("%-18s", r.detector.c_str());
         for (auto &t : ref_tables)
             printf(" %9.2f", score(r, ref, t).mae);
         printf("\n");
@@ -350,13 +364,13 @@ int run_eval(const Config &cfg, const EvalOptions &opt) {
            "table", "ref");
     for (auto &r : results)
         if (r.ok)
-            printf(" %9.9s", r.detector.c_str());
+            printf(" %18.18s", r.detector.c_str());
     printf("\n");
     for (size_t i = 0; i < ref.size(); ++i) {
         printf("%-6.1f %-6s %4d", ref[i].t, ref[i].table.c_str(), ref[i].count);
         for (auto &r : results)
             if (r.ok)
-                printf(" %9d", r.shown[i]);
+                printf(" %18d", r.shown[i]);
         printf("\n");
     }
     bool all_ok = std::all_of(results.begin(), results.end(), [](const Result &r) { return r.ok; });

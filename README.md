@@ -61,7 +61,7 @@ The FreeBSD port is in `port/`. To use it:
 | `messanalyser -n` | Headless (the rc.d service). |
 | `messanalyser --add-user / --passwd / --del-user / --set-role / --list-users` | Web users (SQLite, SHA-512 crypt). |
 | `messanalyser --check-config` | Validate the configuration. |
-| `messanalyser --eval FILE.csv [--detectors a,b]` | Accuracy benchmark against hand counts (see below). |
+| `messanalyser --eval FILE.csv [--detectors a,b] [--trackers a,b]` | Accuracy benchmark against hand counts (see below). |
 | `messanalyser-view` | Window for the running service (UNIX socket + shared-memory video). |
 
 ## Layout
@@ -162,14 +162,16 @@ cheaper choice with zoom.
 
 ```sh
 messanalyser -c my.conf --eval testdata/reference.csv --detectors classical,cnn,hybrid
+messanalyser -c my.conf --eval testdata/reference.csv --trackers centroid,sort,bytetrack
 ```
 
 plays the camera's file as fast as the CPU allows, analyses it exactly as
 live (`analysis_fps` on the file's own clock), and compares the count shown
 for each table with a CSV of hand counts (`time_s,table,count`, `#`
 comments). It prints the mean absolute error, the share of exact and ±1
-counts, the per-table error and every compared count. `--camera ID` picks the
-camera when there are several. Snapshots are off and events are not stored.
+counts, the per-table error and every compared count. `--detectors` and
+`--trackers` combine (every detector with every tracker). `--camera ID`
+picks the camera when there are several. Snapshots are off and events are not stored.
 
 `testdata/reference.csv` holds counts for the test clip against
 `testdata/zones.sample.ucl` (point `zones_file` there). Results with
