@@ -201,8 +201,8 @@ bool validate(const CameraConfig &c, std::string &err) {
     if (c.mjpeg.fps <= 0 || c.mjpeg.fps > 30 || c.mjpeg.width < 160 || c.mjpeg.width > 3840 ||
         c.mjpeg.quality < 10 || c.mjpeg.quality > 100)
         return bad("mjpeg: fps (0, 30], width [160, 3840], quality [10, 100]");
-    if (c.anchor != "foot" && c.anchor != "center")
-        return bad("anchor must be foot or center");
+    if (c.anchor != "seat" && c.anchor != "foot" && c.anchor != "center")
+        return bad("anchor must be seat, foot or center");
     if (c.classical.background != "selective" && c.classical.background != "mog2")
         return bad("classical.background must be selective or mog2");
     if (c.analysis_fps <= 0 || c.analysis_fps > 60)

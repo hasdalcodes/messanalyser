@@ -49,7 +49,7 @@ TEST(staff_badge_marks_wearer) {
     // Seated-looking boxes (not tall, not moving): heuristic says guest.
     std::vector<Track> tracks{seated(1, {280, 100, 100, 110}), seated(2, {450, 100, 100, 110})};
     for (int i = 0; i < 5; ++i)
-        s.update(i * 0.1, tracks, bgr, gray, {}, false);
+        s.update(i * 0.1, tracks, bgr, gray, {}, Anchor::Foot);
     CHECK(s.is_staff(1));   // badge: (0*1 + 1*4) / 5 = 0.8
     CHECK(!s.is_staff(2));  // no badge, seated: 0
 }
@@ -69,7 +69,7 @@ TEST(staff_uniform_colour_learned_by_click) {
 
     std::vector<Track> tracks{seated(1, {90, 80, 80, 180}), seated(2, {390, 80, 80, 180})};
     for (int i = 0; i < 3; ++i)
-        s.update(i * 0.1, tracks, bgr, {}, {}, false);
+        s.update(i * 0.1, tracks, bgr, {}, {}, Anchor::Foot);
     // Uniform (w 2) matches fully, heuristic (w 1) is 0.6 (tall box): (0.6 + 2) / 3.
     CHECK(s.is_staff(1));
     CHECK(!s.is_staff(2));
@@ -92,25 +92,25 @@ TEST(staff_zone_is_sticky_and_heuristic_needs_motion_or_height) {
     Polygon kitchen{{0.8f, 0.f}, {1.f, 0.f}, {1.f, 1.f}, {0.8f, 1.f}};
 
     Track t = seated(1, {560, 100, 40, 60});  // foot inside the kitchen zone
-    s.update(0.0, {t}, bgr, {}, {kitchen}, false);
+    s.update(0.0, {t}, bgr, {}, {kitchen}, Anchor::Foot);
     CHECK(s.is_staff(1));
     t.box = {300, 100, 40, 60};  // walks into the dining room, sits down
     for (int i = 1; i < 5; ++i)
-        s.update(i * 0.1, {t}, bgr, {}, {kitchen}, false);
+        s.update(i * 0.1, {t}, bgr, {}, {kitchen}, Anchor::Foot);
     CHECK(s.is_staff(1));  // zone membership sticks to the track
 
     // Guest who stands up and walks: heuristic alone = 1.0 -> staff-like.
     Track g = seated(2, {100, 100, 40, 100});  // tall box
     g.velocity = {80, 0};                       // 0.8 heights/s
-    s.update(1.0, {t, g}, bgr, {}, {kitchen}, false);
+    s.update(1.0, {t, g}, bgr, {}, {kitchen}, Anchor::Foot);
     CHECK(s.is_staff(2));
     // Sits down again: the label falls back below `off`.
     g.box = {100, 150, 50, 50};
     g.velocity = {0, 0};
     for (int i = 1; i < 5; ++i)
-        s.update(1.0 + i * 0.1, {t, g}, bgr, {}, {kitchen}, false);
+        s.update(1.0 + i * 0.1, {t, g}, bgr, {}, {kitchen}, Anchor::Foot);
     CHECK(!s.is_staff(2));
     // Tracks that disappear are forgotten.
-    s.update(2.0, {}, bgr, {}, {kitchen}, false);
+    s.update(2.0, {}, bgr, {}, {kitchen}, Anchor::Foot);
     CHECK(!s.is_staff(1));
 }

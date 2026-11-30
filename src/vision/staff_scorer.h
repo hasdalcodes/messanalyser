@@ -45,11 +45,11 @@ public:
 
     // Once per analysis frame. `bgr`: analysis frame (tracks are in its
     // pixels). `gray_full`: full-resolution luma for the badge search (may be
-    // empty). `staff_zones`: normalised polygons. `anchor_center`: use the box
-    // centre instead of the foot point for zone membership.
+    // empty). `staff_zones`: normalised polygons. `anchor`: the box point used
+    // for staff-zone membership.
     void update(double t, const std::vector<Track> &tracks, const cv::Mat &bgr,
                 const cv::Mat &gray_full, const std::vector<Polygon> &staff_zones,
-                bool anchor_center);
+                Anchor anchor);
 
     bool is_staff(int track_id) const;
     float score(int track_id) const;

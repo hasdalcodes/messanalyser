@@ -123,6 +123,17 @@ statistics use the same held count that the screen shows.
 `session.count_stable_s` from earlier versions is no longer used; a config
 that still sets it starts normally and logs a warning.
 
+## Which table a person is at
+
+A person belongs to the table whose zone contains one point of their box,
+set per camera with `anchor`:
+
+| `anchor` | Point | For |
+|---|---|---|
+| `seat` (default) | a quarter of the box height up from the bottom | angled cameras; lands on the table even when the feet are hidden or stick out in front |
+| `foot` | bottom centre | angled cameras with zones drawn around table and chairs |
+| `center` | box centre | cameras looking straight down |
+
 ## Licence
 
 BSD 2-Clause, see `LICENSE`. The test clip in `testdata/` is not part of the

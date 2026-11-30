@@ -82,7 +82,7 @@ double StaffScorer::uniform_signal(const cv::Mat &prob, const Rect &box) const {
 
 void StaffScorer::update(double t, const std::vector<Track> &tracks, const cv::Mat &bgr,
                          const cv::Mat &gray_full, const std::vector<Polygon> &staff_zones,
-                         bool anchor_center) {
+                         Anchor anchor) {
     const float sx = 1.f / bgr.cols, sy = 1.f / bgr.rows;
 
     if (has_uniform() && p_.w_uniform > 0) {
@@ -130,7 +130,7 @@ void StaffScorer::update(double t, const std::vector<Track> &tracks, const cv::M
             sig.uniform = uniform_signal(prob_, tk.box);
 
         Rect nb{tk.box.x * sx, tk.box.y * sy, tk.box.w * sx, tk.box.h * sy};
-        Point a = anchor_center ? nb.center() : nb.foot();
+        Point a = anchor_point(nb, anchor);
         for (const auto &z : staff_zones)
             if (point_in_polygon(z, a))
                 s.zone = true;  // sticky for the track's lifetime

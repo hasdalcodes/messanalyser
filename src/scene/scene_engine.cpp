@@ -43,6 +43,7 @@ SceneEngine::SceneEngine(const CameraConfig &cfg, std::unique_ptr<Detector> dete
     : cfg_(cfg), src_(src), zones_(zones), bus_(bus), snapshots_(snapshots), alerts_(alerts),
       detector_(std::move(detector)), tracker_(make_tracker(cfg.tracker, cfg.tracker_params)),
       staff_(cfg.staff), heat_(cfg.id, cfg.data_dir + "/heatmaps"), sit_(cfg.id, cfg.data_dir + "/sitmaps") {
+    anchor_ = cfg.anchor == "center" ? Anchor::Center : cfg.anchor == "foot" ? Anchor::Foot : Anchor::Seat;
     heat_.load();
     sit_.load();
     std::string err;
@@ -345,7 +346,7 @@ void SceneEngine::step(const Frame &frame) {
     // Full-resolution luma (zero-copy view of the Y plane) for the badge search.
     cv::Mat gray_full(f->height, f->width, CV_8UC1, f->data[0], size_t(f->linesize[0]));
     if (observed)
-        staff_.update(frame.t, tracks, bgr_, gray_full, staff_zones_, cfg_.anchor == "center");
+        staff_.update(frame.t, tracks, bgr_, gray_full, staff_zones_, anchor_);
 
     auto st = std::make_shared<SceneState>();
     st->camera = cfg_.id;
@@ -377,7 +378,7 @@ void SceneEngine::step(const Frame &frame) {
         if (tk.confirmed) {
             ++st->people;
             st->staff += v.staff;
-            Point a = cfg_.anchor == "center" ? v.box.center() : v.box.foot();
+            Point a = anchor_point(v.box, anchor_);
             for (size_t i = 0; i < tables_.size(); ++i) {
                 if (point_in_polygon(tables_[i].zone.poly, a)) {
                     v.table = tables_[i].zone.id;
@@ -400,7 +401,7 @@ void SceneEngine::step(const Frame &frame) {
         for (const auto &v : st->tracks) {
             if (!v.confirmed)
                 continue;
-            Point a = cfg_.anchor == "center" ? v.box.center() : v.box.foot();
+            Point a = anchor_point(v.box, anchor_);
             heat_.add(a, v.staff, dt);
             if (!v.staff)
                 sits.push_back({v.id, a, v.box.h});

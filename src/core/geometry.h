@@ -19,7 +19,18 @@ struct Rect {
     Point center() const { return {x + w * 0.5f, y + h * 0.5f}; }
     // Bottom-centre: where an upright person touches the floor/seat.
     Point foot() const { return {x + w * 0.5f, y + h}; }
+    // A quarter of the box height up from the bottom: about where a seated
+    // person's hips are, so it lands on the table when the feet are hidden
+    // below it or stick out in front.
+    Point seat() const { return {x + w * 0.5f, y + h * 0.75f}; }
 };
+
+// Point of a person box used for zone membership (config `anchor`).
+enum class Anchor { Seat, Foot, Center };
+
+inline Point anchor_point(const Rect &b, Anchor a) {
+    return a == Anchor::Center ? b.center() : a == Anchor::Foot ? b.foot() : b.seat();
+}
 
 inline float intersection_area(const Rect &a, const Rect &b) {
     float x1 = std::max(a.x, b.x), y1 = std::max(a.y, b.y);

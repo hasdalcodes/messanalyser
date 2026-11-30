@@ -127,7 +127,9 @@ struct CameraConfig {
     int analysis_width = 640;
     std::string detector = "classical";   // classical | cnn | hybrid
     std::string tracker = "centroid";     // centroid | sort | bytetrack
-    std::string anchor = "foot";          // foot (angled cameras) | center (top-down)
+    // Box point that places a person in a zone: seat (angled cameras: a quarter
+    // up from the bottom) | foot (box bottom) | center (top-down cameras).
+    std::string anchor = "seat";
     SessionParams session;
     TrackerParams tracker_params;
     ClassicalParams classical;

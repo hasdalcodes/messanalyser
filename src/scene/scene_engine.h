@@ -84,6 +84,7 @@ private:
 
     CameraConfig cfg_;
     const VideoSource &src_;
+    Anchor anchor_ = Anchor::Seat;   // from cfg_.anchor
     ZoneStore &zones_;
     EventBus &bus_;
     SnapshotWriter &snapshots_;
